@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 /// the app theme's InputDecoration and provides convenient
 /// properties for common text field configurations.
 class CustomTextField extends StatelessWidget {
-  /// The label text displayed above the field.
+  /// The label text displayed above the field.sa
   final String? label;
 
   /// Hint text displayed inside the field when empty.
