@@ -44,6 +44,12 @@ class Customer {
   /// Timestamp when the customer record was created.
   final DateTime createdAt;
 
+  /// List of week numbers (1-indexed) that have been paid.
+  final List<int> paidWeeks;
+
+  /// List of week numbers (1-indexed) that are explicitly marked pending.
+  final List<int> pendingWeeks;
+
   /// Number of days the loan has been extended (grace period).
   final int extensionDays;
 
@@ -68,6 +74,8 @@ class Customer {
     this.status = 'Active',
     this.profilePhoto,
     required this.createdAt,
+    this.paidWeeks = const [],
+    this.pendingWeeks = const [],
     this.extensionDays = 0,
     this.extensionReason,
     this.adjustedAmount,
@@ -78,12 +86,16 @@ class Customer {
   // ---------------------------------------------------------------------------
 
   /// Number of full weeks already paid.
-  int get completedWeeks =>
-      weeklyAmount > 0 ? (paidAmount / weeklyAmount).floor() : 0;
+  int get completedWeeks => paidWeeks.length;
 
-  /// The next payment due date based on the number of weeks already paid and any grace period.
-  DateTime get nextDueDate =>
-      startDate.add(Duration(days: 7 * completedWeeks + extensionDays));
+  /// The next payment due date based on the earliest unpaid week.
+  DateTime get nextDueDate {
+    int firstUnpaid = 1;
+    while (paidWeeks.contains(firstUnpaid) && firstUnpaid <= totalWeeks) {
+      firstUnpaid++;
+    }
+    return startDate.add(Duration(days: 7 * (firstUnpaid - 1) + extensionDays));
+  }
 
   /// Whether the customer's next payment is overdue.
   bool get isOverdue =>
@@ -105,19 +117,21 @@ class Customer {
   factory Customer.fromMap(Map<String, dynamic> map, {String? id}) {
     return Customer(
       id: id ?? map['id'] as String?,
-      name: map['name'] as String,
-      phone: map['phone'] as String,
-      address: map['address'] as String,
-      loanAmount: (map['loanAmount'] as num).toDouble(),
-      weeklyAmount: (map['weeklyAmount'] as num).toDouble(),
-      startDate: DateTime.parse(map['startDate'] as String),
-      totalWeeks: map['totalWeeks'] as int,
+      name: map['name'] as String? ?? 'Unknown',
+      phone: map['phone'] as String? ?? '',
+      address: map['address'] as String? ?? '',
+      loanAmount: (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
+      weeklyAmount: (map['weeklyAmount'] as num?)?.toDouble() ?? 0.0,
+      startDate: map['startDate'] != null ? DateTime.parse(map['startDate'] as String) : DateTime.now(),
+      totalWeeks: (map['totalWeeks'] as num?)?.toInt() ?? 12,
       paidAmount: (map['paidAmount'] as num?)?.toDouble() ?? 0.0,
       balanceAmount: (map['balanceAmount'] as num?)?.toDouble() ?? 0.0,
       status: map['status'] as String? ?? 'Active',
       profilePhoto: map['profilePhoto'] as String?,
-      createdAt: DateTime.parse(map['createdAt'] as String),
-      extensionDays: map['extensionDays'] as int? ?? 0,
+      createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
+      paidWeeks: (map['paidWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
+      pendingWeeks: (map['pendingWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
+      extensionDays: (map['extensionDays'] as num?)?.toInt() ?? 0,
       extensionReason: map['extensionReason'] as String?,
       adjustedAmount: (map['adjustedAmount'] as num?)?.toDouble(),
     );
@@ -139,6 +153,8 @@ class Customer {
       'status': status,
       'profilePhoto': profilePhoto,
       'createdAt': createdAt.toIso8601String(),
+      'paidWeeks': paidWeeks,
+      'pendingWeeks': pendingWeeks,
       'extensionDays': extensionDays,
       'extensionReason': extensionReason,
       'adjustedAmount': adjustedAmount,
@@ -160,6 +176,8 @@ class Customer {
     String? status,
     String? profilePhoto,
     DateTime? createdAt,
+    List<int>? paidWeeks,
+    List<int>? pendingWeeks,
     int? extensionDays,
     String? extensionReason,
     double? adjustedAmount,
@@ -178,6 +196,8 @@ class Customer {
       status: status ?? this.status,
       profilePhoto: profilePhoto ?? this.profilePhoto,
       createdAt: createdAt ?? this.createdAt,
+      paidWeeks: paidWeeks ?? this.paidWeeks,
+      pendingWeeks: pendingWeeks ?? this.pendingWeeks,
       extensionDays: extensionDays ?? this.extensionDays,
       extensionReason: extensionReason ?? this.extensionReason,
       adjustedAmount: adjustedAmount ?? this.adjustedAmount,

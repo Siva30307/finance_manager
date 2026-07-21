@@ -26,6 +26,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   String _paymentMode = AppConstants.paymentModes.first;
   Customer? _selectedCustomer;
   bool _isLoading = false;
+  final List<int> _selectedWeeks = [];
 
   @override
   void initState() {
@@ -41,8 +42,23 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     if (customer != null) {
       setState(() {
         _selectedCustomer = customer;
-        _amountController.text = customer.weeklyAmount.toString();
+        _selectedWeeks.clear();
+        for (int i = 1; i <= customer.totalWeeks; i++) {
+          if (!customer.paidWeeks.contains(i)) {
+            _selectedWeeks.add(i);
+            break;
+          }
+        }
+        _updateAmount();
       });
+    }
+  }
+
+  void _updateAmount() {
+    if (_selectedCustomer == null || _paymentMode == 'Pending') {
+      _amountController.text = '0';
+    } else {
+      _amountController.text = (_selectedCustomer!.weeklyAmount * _selectedWeeks.length).toStringAsFixed(0);
     }
   }
 
@@ -65,9 +81,17 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     setState(() => _isLoading = true);
 
     try {
+      if (_selectedWeeks.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select at least one week')),
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+      
       final payment = Payment(
         customerId: _selectedCustomer!.id!,
-        weekNumber: _selectedCustomer!.completedWeeks + 1,
+        weekNumbers: List.from(_selectedWeeks),
         paymentDate: _paymentDate,
         amount: double.parse(_amountController.text),
         paymentMode: _paymentMode,
@@ -136,7 +160,16 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                             onChanged: (val) {
                               setState(() {
                                 _selectedCustomer = val;
-                                _amountController.text = val?.weeklyAmount.toString() ?? '';
+                                _selectedWeeks.clear();
+                                if (val != null) {
+                                  for (int i = 1; i <= val.totalWeeks; i++) {
+                                    if (!val.paidWeeks.contains(i)) {
+                                      _selectedWeeks.add(i);
+                                      break;
+                                    }
+                                  }
+                                }
+                                _updateAmount();
                               });
                             },
                             validator: (val) => val == null ? 'Required' : null,
@@ -164,22 +197,67 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                               _buildDetailRow('Name', _selectedCustomer!.name),
                               _buildDetailRow('Weekly Installment', '${AppConstants.currencySymbol}${_selectedCustomer!.weeklyAmount.toStringAsFixed(2)}'),
                               _buildDetailRow('Current Balance', '${AppConstants.currencySymbol}${_selectedCustomer!.balanceAmount.toStringAsFixed(2)}'),
-                              _buildDetailRow('Next Week', 'Week ${_selectedCustomer!.completedWeeks + 1}'),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 24),
+                      Text(
+                        'Select Weeks',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 250,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: ListView.builder(
+                          itemCount: _selectedCustomer!.totalWeeks,
+                          itemBuilder: (context, index) {
+                            final weekNumber = index + 1;
+                            final isPaid = _selectedCustomer!.paidWeeks.contains(weekNumber);
+                            final isPending = _selectedCustomer!.pendingWeeks.contains(weekNumber);
+                            
+                            return CheckboxListTile(
+                              title: Text(
+                                'Week $weekNumber' + (isPending ? ' (Pending)' : ''),
+                                style: TextStyle(
+                                  color: isPaid ? Colors.green : (isPending ? Colors.orange : null),
+                                  fontWeight: isPending ? FontWeight.bold : null,
+                                ),
+                              ),
+                              subtitle: Text(DateFormat(AppConstants.dateFormat).format(_selectedCustomer!.startDate.add(Duration(days: 7 * (weekNumber - 1))))),
+                              value: isPaid ? true : _selectedWeeks.contains(weekNumber),
+                              onChanged: isPaid ? null : (bool? val) {
+                                setState(() {
+                                  if (val == true) {
+                                    _selectedWeeks.add(weekNumber);
+                                  } else {
+                                    _selectedWeeks.remove(weekNumber);
+                                  }
+                                  _updateAmount();
+                                });
+                              },
+                              tileColor: isPaid ? Colors.green.withValues(alpha: 0.05) : null,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       TextFormField(
                         controller: _amountController,
+                        readOnly: true,
                         decoration: const InputDecoration(
-                          labelText: 'Amount',
+                          labelText: 'Amount (Auto-calculated)',
                           prefixIcon: Icon(Icons.currency_rupee),
                         ),
                         keyboardType: TextInputType.number,
                         validator: (val) {
                           if (val == null || val.isEmpty) return 'Required';
-                          if (double.tryParse(val) == null) return 'Invalid amount';
+                          final amount = double.tryParse(val);
+                          if (amount == null || amount < 0) return 'Invalid amount';
                           return null;
                         },
                       ),

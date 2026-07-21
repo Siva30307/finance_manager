@@ -11,8 +11,8 @@ class Payment {
   /// Foreign-key reference to the customer who made this payment.
   final String customerId;
 
-  /// The week number this payment corresponds to (1-indexed).
-  final int weekNumber;
+  /// The week numbers this payment corresponds to (1-indexed).
+  final List<int> weekNumbers;
 
   /// Date on which the payment was collected.
   final DateTime paymentDate;
@@ -36,7 +36,7 @@ class Payment {
   const Payment({
     this.id,
     required this.customerId,
-    required this.weekNumber,
+    required this.weekNumbers,
     required this.paymentDate,
     required this.amount,
     required this.paymentMode,
@@ -55,14 +55,15 @@ class Payment {
   factory Payment.fromMap(Map<String, dynamic> map, {String? id}) {
     return Payment(
       id: id ?? map['id'] as String?,
-      customerId: map['customerId'] as String,
-      weekNumber: map['weekNumber'] as int,
-      paymentDate: DateTime.parse(map['paymentDate'] as String),
-      amount: (map['amount'] as num).toDouble(),
-      paymentMode: map['paymentMode'] as String,
+      customerId: map['customerId'] as String? ?? '',
+      weekNumbers: (map['weekNumbers'] as List<dynamic>?)?.whereType<int>().toList() ??
+          (map['weekNumber'] != null ? [(map['weekNumber'] as num).toInt()] : []), // Fallback for old data
+      paymentDate: map['paymentDate'] != null ? DateTime.parse(map['paymentDate'] as String) : DateTime.now(),
+      amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
+      paymentMode: map['paymentMode'] as String? ?? 'Cash',
       remarks: map['remarks'] as String?,
       customerName: map['customerName'] as String?,
-      createdAt: DateTime.parse(map['createdAt'] as String),
+      createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
     );
   }
 
@@ -75,7 +76,7 @@ class Payment {
     return {
       if (id != null) 'id': id,
       'customerId': customerId,
-      'weekNumber': weekNumber,
+      'weekNumbers': weekNumbers,
       'paymentDate': paymentDate.toIso8601String(),
       'amount': amount,
       'paymentMode': paymentMode,
@@ -88,7 +89,7 @@ class Payment {
   Payment copyWith({
     String? id,
     String? customerId,
-    int? weekNumber,
+    List<int>? weekNumbers,
     DateTime? paymentDate,
     double? amount,
     String? paymentMode,
@@ -99,7 +100,7 @@ class Payment {
     return Payment(
       id: id ?? this.id,
       customerId: customerId ?? this.customerId,
-      weekNumber: weekNumber ?? this.weekNumber,
+      weekNumbers: weekNumbers ?? this.weekNumbers,
       paymentDate: paymentDate ?? this.paymentDate,
       amount: amount ?? this.amount,
       paymentMode: paymentMode ?? this.paymentMode,
@@ -111,7 +112,7 @@ class Payment {
 
   @override
   String toString() =>
-      'Payment(id: $id, customerId: $customerId, week: $weekNumber, '
+      'Payment(id: $id, customerId: $customerId, weeks: $weekNumbers, '
       'amount: $amount, mode: $paymentMode)';
 
   @override

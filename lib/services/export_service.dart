@@ -135,7 +135,7 @@ class ExportService {
                   payment.customerName ?? 'Customer #${payment.customerId}',
                   _currencyFormat.format(payment.amount),
                   payment.paymentMode.toUpperCase(),
-                  'Week ${payment.weekNumber}',
+                  'Week ${payment.weekNumbers.join(", ")}',
                   payment.remarks ?? '-',
                 ];
               }).toList(),
@@ -308,7 +308,7 @@ class ExportService {
               headers: ['Week', 'Date', 'Amount', 'Mode', 'Remarks'],
               data: payments.map((payment) {
                 return [
-                  'Week ${payment.weekNumber}',
+                  'Week ${payment.weekNumbers.join(", ")}',
                   _shortDateFormat.format(payment.paymentDate),
                   _currencyFormat.format(payment.amount),
                   payment.paymentMode.toUpperCase(),

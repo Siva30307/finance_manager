@@ -1,4 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+
 
 /// Represents a historical (closed or adjusted) loan record for a customer.
 class LoanArchive {
@@ -29,15 +29,15 @@ class LoanArchive {
   factory LoanArchive.fromMap(Map<String, dynamic> map, {String? id}) {
     return LoanArchive(
       id: id ?? map['id'] as String?,
-      customerId: map['customerId'] as String,
-      loanAmount: (map['loanAmount'] as num).toDouble(),
-      weeklyAmount: (map['weeklyAmount'] as num).toDouble(),
-      paidAmount: (map['paidAmount'] as num).toDouble(),
-      balanceAmount: (map['balanceAmount'] as num).toDouble(),
-      totalWeeks: map['totalWeeks'] as int,
-      startDate: DateTime.parse(map['startDate'] as String),
-      archivedAt: DateTime.parse(map['archivedAt'] as String),
-      status: map['status'] as String,
+      customerId: map['customerId'] as String? ?? '',
+      loanAmount: (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
+      weeklyAmount: (map['weeklyAmount'] as num?)?.toDouble() ?? 0.0,
+      paidAmount: (map['paidAmount'] as num?)?.toDouble() ?? 0.0,
+      balanceAmount: (map['balanceAmount'] as num?)?.toDouble() ?? 0.0,
+      totalWeeks: (map['totalWeeks'] as num?)?.toInt() ?? 12,
+      startDate: map['startDate'] != null ? DateTime.parse(map['startDate'] as String) : DateTime.now(),
+      archivedAt: map['archivedAt'] != null ? DateTime.parse(map['archivedAt'] as String) : DateTime.now(),
+      status: map['status'] as String? ?? 'CLOSED',
     );
   }
 
