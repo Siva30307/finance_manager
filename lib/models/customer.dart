@@ -44,6 +44,15 @@ class Customer {
   /// Timestamp when the customer record was created.
   final DateTime createdAt;
 
+  /// Number of days the loan has been extended (grace period).
+  final int extensionDays;
+
+  /// Reason for the extension (e.g., "Medical").
+  final String? extensionReason;
+
+  /// Amount adjusted from a previous loan when renewed.
+  final double? adjustedAmount;
+
   /// Creates a new [Customer] instance.
   const Customer({
     this.id,
@@ -59,6 +68,9 @@ class Customer {
     this.status = 'Active',
     this.profilePhoto,
     required this.createdAt,
+    this.extensionDays = 0,
+    this.extensionReason,
+    this.adjustedAmount,
   });
 
   // ---------------------------------------------------------------------------
@@ -69,9 +81,9 @@ class Customer {
   int get completedWeeks =>
       weeklyAmount > 0 ? (paidAmount / weeklyAmount).floor() : 0;
 
-  /// The next payment due date based on the number of weeks already paid.
+  /// The next payment due date based on the number of weeks already paid and any grace period.
   DateTime get nextDueDate =>
-      startDate.add(Duration(days: 7 * completedWeeks));
+      startDate.add(Duration(days: 7 * completedWeeks + extensionDays));
 
   /// Whether the customer's next payment is overdue.
   bool get isOverdue =>
@@ -105,6 +117,9 @@ class Customer {
       status: map['status'] as String? ?? 'Active',
       profilePhoto: map['profilePhoto'] as String?,
       createdAt: DateTime.parse(map['createdAt'] as String),
+      extensionDays: map['extensionDays'] as int? ?? 0,
+      extensionReason: map['extensionReason'] as String?,
+      adjustedAmount: (map['adjustedAmount'] as num?)?.toDouble(),
     );
   }
 
@@ -124,6 +139,9 @@ class Customer {
       'status': status,
       'profilePhoto': profilePhoto,
       'createdAt': createdAt.toIso8601String(),
+      'extensionDays': extensionDays,
+      'extensionReason': extensionReason,
+      'adjustedAmount': adjustedAmount,
     };
   }
 
@@ -142,6 +160,9 @@ class Customer {
     String? status,
     String? profilePhoto,
     DateTime? createdAt,
+    int? extensionDays,
+    String? extensionReason,
+    double? adjustedAmount,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -157,6 +178,9 @@ class Customer {
       status: status ?? this.status,
       profilePhoto: profilePhoto ?? this.profilePhoto,
       createdAt: createdAt ?? this.createdAt,
+      extensionDays: extensionDays ?? this.extensionDays,
+      extensionReason: extensionReason ?? this.extensionReason,
+      adjustedAmount: adjustedAmount ?? this.adjustedAmount,
     );
   }
 

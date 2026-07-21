@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:finance/models/customer.dart';
+import 'package:finance/models/loan_archive.dart';
 
 class CustomerRepository {
   final CollectionReference _collection = FirebaseFirestore.instance.collection('customers');
@@ -47,6 +48,54 @@ class CustomerRepository {
       await _collection.doc(customer.id).update(customer.toMap());
     }
   }
+  Future<void> extendLoan(String customerId, int extensionDays, String reason) async {
+    final customer = await getCustomerById(customerId);
+    if (customer == null) throw Exception('Customer not found');
+    
+    final updatedCustomer = customer.copyWith(
+      extensionDays: customer.extensionDays + extensionDays,
+      extensionReason: reason,
+      status: 'EXTENDED',
+    );
+    await updateCustomer(updatedCustomer);
+  }
+
+  Future<void> renewLoan(String customerId, double newLoanAmount, double oldBalance) async {
+    final customer = await getCustomerById(customerId);
+    if (customer == null) throw Exception('Customer not found');
+    
+    // 1. Archive the current loan
+    final archive = LoanArchive(
+      customerId: customer.id!,
+      loanAmount: customer.loanAmount,
+      weeklyAmount: customer.weeklyAmount,
+      paidAmount: customer.paidAmount,
+      balanceAmount: customer.balanceAmount,
+      totalWeeks: customer.totalWeeks,
+      startDate: customer.startDate,
+      archivedAt: DateTime.now(),
+      status: 'ADJUSTED',
+    );
+    await FirebaseFirestore.instance.collection('loan_history').add(archive.toMap());
+    
+    // 2. Overwrite customer with new loan data
+    final weeklyAmount = newLoanAmount / 12; // Assuming default 12 weeks
+    final updatedCustomer = customer.copyWith(
+      loanAmount: newLoanAmount,
+      weeklyAmount: weeklyAmount,
+      totalWeeks: 12, // Default 12 weeks for new loan
+      paidAmount: 0,
+      balanceAmount: newLoanAmount,
+      startDate: DateTime.now(),
+      status: 'ACTIVE',
+      extensionDays: 0, // Reset extensions
+      extensionReason: null,
+      adjustedAmount: oldBalance,
+    );
+    
+    await updateCustomer(updatedCustomer);
+  }
+
 
   Future<void> deleteCustomer(String id) async {
     await _collection.doc(id).delete();

@@ -117,7 +117,9 @@ class CustomerDetailScreen extends ConsumerWidget {
                         context, customer, currencyFormat),
                     const SizedBox(height: 16),
 
-
+                    // Actions
+                    _buildActionButtons(context, customer, ref),
+                    const SizedBox(height: 16),
 
                     // Payment history header
                     Padding(
@@ -574,6 +576,134 @@ class CustomerDetailScreen extends ConsumerWidget {
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
             child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+  Widget _buildActionButtons(BuildContext context, Customer customer, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => _showExtendDialog(context, ref, customer),
+              icon: const Icon(Icons.more_time),
+              label: const Text('Extend Grace'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () => _showRenewDialog(context, ref, customer),
+              icon: const Icon(Icons.autorenew),
+              label: const Text('Renew Loan'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showExtendDialog(BuildContext context, WidgetRef ref, Customer customer) {
+    final daysController = TextEditingController();
+    final reasonController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Extend Loan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: daysController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Grace Period (Days)',
+                hintText: 'e.g., 14 for 2 weeks',
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'Reason for extension',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final days = int.tryParse(daysController.text);
+              if (days == null || days <= 0) return;
+              
+              Navigator.of(dialogContext).pop();
+              try {
+                await CustomerRepository().extendLoan(customer.id!, days, reasonController.text);
+                if (context.mounted) ref.invalidate(customerDetailProvider(customer.id!));
+              } catch (e) {
+                // handle error
+              }
+            },
+            child: const Text('Extend'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRenewDialog(BuildContext context, WidgetRef ref, Customer customer) {
+    final amountController = TextEditingController();
+    
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Renew Loan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Old Pending: ₹${customer.balanceAmount.toStringAsFixed(0)}'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: amountController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'New Loan Amount',
+                prefixText: '₹ ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final amount = double.tryParse(amountController.text);
+              if (amount == null || amount <= 0) return;
+              
+              Navigator.of(dialogContext).pop();
+              try {
+                await CustomerRepository().renewLoan(customer.id!, amount, customer.balanceAmount);
+                if (context.mounted) {
+                  ref.invalidate(customerDetailProvider(customer.id!));
+                  ref.invalidate(paymentHistoryProvider(customer.id!));
+                }
+              } catch (e) {
+                // handle error
+              }
+            },
+            child: const Text('Renew'),
           ),
         ],
       ),
