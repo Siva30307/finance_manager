@@ -1,0 +1,173 @@
+/// Represents a customer (borrower) in the weekly collection system.
+///
+/// Each customer has a loan with a fixed [loanAmount] broken into
+/// equal [weeklyAmount] payments over [totalWeeks]. The model tracks
+/// paid and outstanding balances and provides convenience getters for
+/// progress, overdue status, and next-due date.
+class Customer {
+  /// Unique database identifier; `null` before the first insert.
+  final String? id;
+
+  /// Full name of the customer.
+  final String name;
+
+  /// Phone / mobile number.
+  final String phone;
+
+  /// Residential or business address.
+  final String address;
+
+  /// Total loan principal disbursed to the customer.
+  final double loanAmount;
+
+  /// Fixed amount to be collected every week.
+  final double weeklyAmount;
+
+  /// The date on which the first weekly payment was/is due.
+  final DateTime startDate;
+
+  /// Total number of weekly installments for this loan.
+  final int totalWeeks;
+
+  /// Cumulative amount collected so far.
+  final double paidAmount;
+
+  /// Outstanding balance remaining to be collected.
+  final double balanceAmount;
+
+  /// Current lifecycle status: `Active`, `Completed`, or `Defaulted`.
+  final String status;
+
+  /// Optional profile photo stored as a base-64 string or file path.
+  final String? profilePhoto;
+
+  /// Timestamp when the customer record was created.
+  final DateTime createdAt;
+
+  /// Creates a new [Customer] instance.
+  const Customer({
+    this.id,
+    required this.name,
+    required this.phone,
+    required this.address,
+    required this.loanAmount,
+    required this.weeklyAmount,
+    required this.startDate,
+    required this.totalWeeks,
+    this.paidAmount = 0.0,
+    this.balanceAmount = 0.0,
+    this.status = 'Active',
+    this.profilePhoto,
+    required this.createdAt,
+  });
+
+  // ---------------------------------------------------------------------------
+  // Computed getters
+  // ---------------------------------------------------------------------------
+
+  /// Number of full weeks already paid.
+  int get completedWeeks =>
+      weeklyAmount > 0 ? (paidAmount / weeklyAmount).floor() : 0;
+
+  /// The next payment due date based on the number of weeks already paid.
+  DateTime get nextDueDate =>
+      startDate.add(Duration(days: 7 * completedWeeks));
+
+  /// Whether the customer's next payment is overdue.
+  bool get isOverdue =>
+      status == 'Active' && DateTime.now().isAfter(nextDueDate);
+
+  /// Number of calendar days past the due date (0 if not overdue).
+  int get daysOverdue =>
+      isOverdue ? DateTime.now().difference(nextDueDate).inDays : 0;
+
+  /// Fraction of loan repaid, clamped between 0 and 1.
+  double get progressPercent =>
+      loanAmount > 0 ? (paidAmount / loanAmount).clamp(0.0, 1.0) : 0.0;
+
+  // ---------------------------------------------------------------------------
+  // Serialization
+  // ---------------------------------------------------------------------------
+
+  /// Constructs a [Customer] from a SQLite row map.
+  factory Customer.fromMap(Map<String, dynamic> map, {String? id}) {
+    return Customer(
+      id: id ?? map['id'] as String?,
+      name: map['name'] as String,
+      phone: map['phone'] as String,
+      address: map['address'] as String,
+      loanAmount: (map['loanAmount'] as num).toDouble(),
+      weeklyAmount: (map['weeklyAmount'] as num).toDouble(),
+      startDate: DateTime.parse(map['startDate'] as String),
+      totalWeeks: map['totalWeeks'] as int,
+      paidAmount: (map['paidAmount'] as num?)?.toDouble() ?? 0.0,
+      balanceAmount: (map['balanceAmount'] as num?)?.toDouble() ?? 0.0,
+      status: map['status'] as String? ?? 'Active',
+      profilePhoto: map['profilePhoto'] as String?,
+      createdAt: DateTime.parse(map['createdAt'] as String),
+    );
+  }
+
+  /// Converts this instance to a map suitable for SQLite insertion/update.
+  Map<String, dynamic> toMap() {
+    return {
+      if (id != null) 'id': id,
+      'name': name,
+      'phone': phone,
+      'address': address,
+      'loanAmount': loanAmount,
+      'weeklyAmount': weeklyAmount,
+      'startDate': startDate.toIso8601String(),
+      'totalWeeks': totalWeeks,
+      'paidAmount': paidAmount,
+      'balanceAmount': balanceAmount,
+      'status': status,
+      'profilePhoto': profilePhoto,
+      'createdAt': createdAt.toIso8601String(),
+    };
+  }
+
+  /// Returns a copy of this [Customer] with the given fields replaced.
+  Customer copyWith({
+    String? id,
+    String? name,
+    String? phone,
+    String? address,
+    double? loanAmount,
+    double? weeklyAmount,
+    DateTime? startDate,
+    int? totalWeeks,
+    double? paidAmount,
+    double? balanceAmount,
+    String? status,
+    String? profilePhoto,
+    DateTime? createdAt,
+  }) {
+    return Customer(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      address: address ?? this.address,
+      loanAmount: loanAmount ?? this.loanAmount,
+      weeklyAmount: weeklyAmount ?? this.weeklyAmount,
+      startDate: startDate ?? this.startDate,
+      totalWeeks: totalWeeks ?? this.totalWeeks,
+      paidAmount: paidAmount ?? this.paidAmount,
+      balanceAmount: balanceAmount ?? this.balanceAmount,
+      status: status ?? this.status,
+      profilePhoto: profilePhoto ?? this.profilePhoto,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  String toString() => 'Customer(id: $id, name: $name, status: $status)';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Customer && runtimeType == other.runtimeType && id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
