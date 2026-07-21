@@ -213,7 +213,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                             ],
                             rows: payments.map((payment) {
                               return DataRow(cells: [
-                                DataCell(Text('${payment.weekNumber}')),
+                                DataCell(Text(payment.weekNumbers.join(', '))),
                                 DataCell(Text(dateFormat
                                     .format(payment.paymentDate))),
                                 DataCell(Text(

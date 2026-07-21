@@ -100,7 +100,7 @@ class PaymentTile extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  'Week ${payment.weekNumber}',
+                                  'Week ${payment.weekNumbers.join(", ")}',
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
