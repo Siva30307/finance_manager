@@ -6,6 +6,7 @@ import 'package:finance/core/constants.dart';
 /// A card widget that displays a customer's summary information
 /// in a list. Shows name, phone, loan progress, balance, due date,
 /// and status with visual badges for overdue/defaulted states.
+/// //his
 class CustomerCard extends StatelessWidget {
   final Customer customer;
   final VoidCallback onTap;
