@@ -91,6 +91,8 @@ class CustomerRepository {
       extensionDays: 0, // Reset extensions
       extensionReason: null,
       adjustedAmount: oldBalance,
+      paidWeeks: [],
+      pendingWeeks: [],
     );
     
     await updateCustomer(updatedCustomer);

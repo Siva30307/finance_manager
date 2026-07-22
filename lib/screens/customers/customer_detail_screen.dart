@@ -660,52 +660,100 @@ class CustomerDetailScreen extends ConsumerWidget {
   }
 
   void _showRenewDialog(BuildContext context, WidgetRef ref, Customer customer) {
-    final amountController = TextEditingController();
-    
+    final principalController = TextEditingController(text: '10000');
+    double principal = 10000;
+    double interest = 2000;
+    double totalPayable = 12000;
+    double disbursement = principal - customer.balanceAmount;
+
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Renew Loan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Old Pending: ₹${customer.balanceAmount.toStringAsFixed(0)}'),
-            const SizedBox(height: 16),
-            TextField(
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'New Loan Amount',
-                prefixText: '₹ ',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          void updateCalculations(String value) {
+            final p = double.tryParse(value) ?? 0.0;
+            setState(() {
+              principal = p;
+              interest = p * 0.20; // 20% interest pucca
+              totalPayable = principal + interest;
+              disbursement = principal - customer.balanceAmount;
+            });
+          }
+
+          return AlertDialog(
+            title: const Text('Renew Loan'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Previous Pending Dues: ₹${customer.balanceAmount.toStringAsFixed(0)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: principalController,
+                    keyboardType: TextInputType.number,
+                    onChanged: updateCalculations,
+                    decoration: const InputDecoration(
+                      labelText: 'New Principal Amount',
+                      prefixText: '₹ ',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Interest (20% fixed): ₹${interest.toStringAsFixed(0)}'),
+                  const SizedBox(height: 8),
+                  Text('Total Payable (12 Weeks): ₹${totalPayable.toStringAsFixed(0)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Amount to give customer:',
+                            style: TextStyle(fontSize: 12, color: Colors.green)),
+                        const SizedBox(height: 4),
+                        Text('₹${disbursement.toStringAsFixed(0)}',
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: disbursement >= 0 ? Colors.green.shade800 : Colors.red)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final amount = double.tryParse(amountController.text);
-              if (amount == null || amount <= 0) return;
-              
-              Navigator.of(dialogContext).pop();
-              try {
-                await CustomerRepository().renewLoan(customer.id!, amount, customer.balanceAmount);
-                if (context.mounted) {
-                  ref.invalidate(customerDetailProvider(customer.id!));
-                  ref.invalidate(paymentHistoryProvider(customer.id!));
-                }
-              } catch (e) {
-                // handle error
-              }
-            },
-            child: const Text('Renew'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: disbursement < 0 ? null : () async {
+                  if (totalPayable <= 0) return;
+                  
+                  Navigator.of(dialogContext).pop();
+                  try {
+                    await CustomerRepository().renewLoan(customer.id!, totalPayable, customer.balanceAmount);
+                    if (context.mounted) {
+                      ref.invalidate(customerDetailProvider(customer.id!));
+                      ref.invalidate(paymentHistoryProvider(customer.id!));
+                    }
+                  } catch (e) {
+                    // handle error
+                  }
+                },
+                child: const Text('Confirm Renewal'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
