@@ -1,4 +1,4 @@
-/// Represents a single weekly payment (collection) made by a customer.
+import 'dart:convert';
 ///
 /// Each payment is linked to a [customerId] and records the [weekNumber],
 /// [amount], [paymentMode], and optional [remarks]. The [customerName]
@@ -56,7 +56,7 @@ class Payment {
     return Payment(
       id: id ?? map['id'] as String?,
       customerId: map['customerId'] as String? ?? '',
-      weekNumbers: (map['weekNumbers'] as List<dynamic>?)?.whereType<int>().toList() ??
+      weekNumbers: _parseWeekList(map['weekNumbers']) ??
           (map['weekNumber'] != null ? [(map['weekNumber'] as num).toInt()] : []), // Fallback for old data
       paymentDate: map['paymentDate'] != null ? DateTime.parse(map['paymentDate'] as String) : DateTime.now(),
       amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
@@ -65,6 +65,23 @@ class Payment {
       customerName: map['customerName'] as String?,
       createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
     );
+  }
+
+  static List<int>? _parseWeekList(dynamic value) {
+    if (value == null) return null;
+    if (value is String) {
+      if (value.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(value) as List;
+        return decoded.map((e) => e as int).toList();
+      } catch (_) {
+        return [];
+      }
+    }
+    if (value is List) {
+      return value.whereType<int>().toList();
+    }
+    return [];
   }
 
   /// Converts this instance to a map suitable for SQLite insertion/update.
@@ -76,7 +93,7 @@ class Payment {
     return {
       if (id != null) 'id': id,
       'customerId': customerId,
-      'weekNumbers': weekNumbers,
+      'weekNumbers': jsonEncode(weekNumbers),
       'paymentDate': paymentDate.toIso8601String(),
       'amount': amount,
       'paymentMode': paymentMode,

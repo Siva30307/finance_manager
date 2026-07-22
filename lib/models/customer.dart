@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Represents a customer (borrower) in the weekly collection system.
 ///
 /// Each customer has a loan with a fixed [loanAmount] broken into
@@ -129,12 +131,29 @@ class Customer {
       status: map['status'] as String? ?? 'Active',
       profilePhoto: map['profilePhoto'] as String?,
       createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
-      paidWeeks: (map['paidWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
-      pendingWeeks: (map['pendingWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
+      paidWeeks: _parseWeekList(map['paidWeeks']),
+      pendingWeeks: _parseWeekList(map['pendingWeeks']),
       extensionDays: (map['extensionDays'] as num?)?.toInt() ?? 0,
       extensionReason: map['extensionReason'] as String?,
       adjustedAmount: (map['adjustedAmount'] as num?)?.toDouble(),
     );
+  }
+
+  static List<int> _parseWeekList(dynamic value) {
+    if (value == null) return [];
+    if (value is String) {
+      if (value.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(value) as List;
+        return decoded.map((e) => e as int).toList();
+      } catch (_) {
+        return [];
+      }
+    }
+    if (value is List) {
+      return value.whereType<int>().toList();
+    }
+    return [];
   }
 
   /// Converts this instance to a map suitable for SQLite insertion/update.
@@ -153,8 +172,8 @@ class Customer {
       'status': status,
       'profilePhoto': profilePhoto,
       'createdAt': createdAt.toIso8601String(),
-      'paidWeeks': paidWeeks,
-      'pendingWeeks': pendingWeeks,
+      'paidWeeks': jsonEncode(paidWeeks),
+      'pendingWeeks': jsonEncode(pendingWeeks),
       'extensionDays': extensionDays,
       'extensionReason': extensionReason,
       'adjustedAmount': adjustedAmount,
