@@ -1,6 +1,7 @@
 import 'package:finance/models/customer.dart';
 import 'package:finance/repository/customer_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finance/providers/dashboard_provider.dart';
 
 // -----------------------------------------------------------------------------
 // Repository Provider
@@ -194,7 +195,10 @@ class CustomerMutationNotifier extends StateNotifier<CustomerMutationState> {
   /// Invalidates all customer-related providers to trigger a re-fetch.
   void _invalidateCustomerProviders() {
     _ref.invalidate(filteredCustomersProvider);
+    _ref.invalidate(customerListProvider);
+    _ref.invalidate(customerDetailProvider);
     _ref.invalidate(customersDueTodayProvider);
+    _ref.invalidate(dashboardStatsProvider);
   }
 }
 

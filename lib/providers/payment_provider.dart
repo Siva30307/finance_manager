@@ -93,6 +93,7 @@ class PaymentRecordNotifier extends StateNotifier<PaymentRecordState> {
       _ref.invalidate(paymentHistoryProvider(payment.customerId));
       _ref.invalidate(recentPaymentsProvider);
       _ref.invalidate(filteredCustomersProvider);
+      _ref.invalidate(customerListProvider);
       _ref.invalidate(customersDueTodayProvider);
       _ref.invalidate(customerDetailProvider(payment.customerId));
       _ref.invalidate(dashboardStatsProvider);
