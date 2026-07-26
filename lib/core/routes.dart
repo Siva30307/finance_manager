@@ -4,6 +4,7 @@ import '../screens/home/home_screen.dart';
 import '../screens/customers/add_customer_screen.dart';
 import '../screens/customers/customer_detail_screen.dart';
 import '../screens/collections/collection_screen.dart';
+import '../screens/routes/route_screen.dart';
 
 /// Centralised route definitions and route-generation logic.
 ///
@@ -31,6 +32,9 @@ class AppRoutes {
 
   /// Screen to record a new collection (optionally pre-selects a customer).
   static const String addCollection = '/add-collection';
+
+  /// Screen to manage routes.
+  static const String routes = '/routes';
 
   /// Generates a [Route] for the given [RouteSettings].
   ///
@@ -64,6 +68,9 @@ class AppRoutes {
           builder: (_) =>
               CollectionScreen(preselectedCustomerId: customerId),
         );
+
+      case routes:
+        return MaterialPageRoute(builder: (_) => const RouteScreen());
 
       default:
         return MaterialPageRoute(

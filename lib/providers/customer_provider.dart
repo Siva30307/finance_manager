@@ -23,6 +23,10 @@ final customerSearchProvider = StateProvider<String>((ref) => '');
 /// null means "show all", otherwise 'active', 'completed', or 'defaulted'.
 final customerFilterProvider = StateProvider<String?>((ref) => null);
 
+/// Holds the current location filter selection.
+/// null means "show all".
+final customerLocationFilterProvider = StateProvider<String?>((ref) => null);
+
 // -----------------------------------------------------------------------------
 // Customer List Providers
 // -----------------------------------------------------------------------------
@@ -56,6 +60,7 @@ final customerListProvider = FutureProvider.family
   return await repo.getCustomers(
     search: params.search,
     statusFilter: params.statusFilter,
+    // locationFilter: params.locationFilter, // Note: not currently in CustomerListParams
   );
 });
 
@@ -78,11 +83,13 @@ final filteredCustomersProvider =
     FutureProvider.autoDispose<List<Customer>>((ref) async {
   final search = ref.watch(customerSearchProvider);
   final filter = ref.watch(customerFilterProvider);
+  final locationFilter = ref.watch(customerLocationFilterProvider);
   final repo = ref.watch(customerRepositoryProvider);
 
   return await repo.getCustomers(
     search: search.isEmpty ? null : search,
     statusFilter: filter,
+    locationFilter: locationFilter,
   );
 });
 

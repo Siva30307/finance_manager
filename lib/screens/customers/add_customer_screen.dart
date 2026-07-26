@@ -26,6 +26,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
+  final _locationController = TextEditingController();
   final _principalAmountController = TextEditingController();
   final _interestAmountController = TextEditingController();
   final _loanAmountController = TextEditingController(); // Total Payable
@@ -55,7 +56,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
     _nameController.text = customer.name;
     _phoneController.text = customer.phone;
     _addressController.text = customer.address;
-    _addressController.text = customer.address;
+    _locationController.text = customer.location ?? '';
     _principalAmountController.text = customer.principalAmount.toString();
     _interestAmountController.text = customer.interestAmount.toString();
     _loanAmountController.text = customer.loanAmount.toString();
@@ -70,6 +71,9 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
+    _locationController.dispose();
+    _principalAmountController.dispose();
+    _interestAmountController.dispose();
     _loanAmountController.dispose();
     _weeklyAmountController.dispose();
     _totalWeeksController.dispose();
@@ -130,6 +134,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
+        location: _locationController.text.trim().isEmpty ? null : _locationController.text.trim(),
         principalAmount: double.parse(_principalAmountController.text.trim()),
         interestAmount: double.parse(_interestAmountController.text.trim()),
         loanAmount: double.parse(_loanAmountController.text.trim()),
@@ -297,6 +302,14 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 14),
+                CustomTextField(
+                  controller: _locationController,
+                  label: 'Routing Location',
+                  hint: 'Enter village or area for routing (Optional)',
+                  prefixIcon: Icons.map_outlined,
+                  textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 14),
                 CustomTextField(

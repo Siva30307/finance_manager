@@ -140,6 +140,16 @@ class DatabaseHelper {
     }
   }
 
+  /// Completely wipes all data from customers and payments tables.
+  /// (Settings are preserved).
+  Future<void> clearAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('payments');
+      await txn.delete('customers');
+    });
+  }
+
   // =========================================================================
   // CUSTOMERS
   // =========================================================================

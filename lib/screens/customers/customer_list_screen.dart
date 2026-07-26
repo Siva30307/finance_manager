@@ -5,6 +5,7 @@ import 'package:finance/core/routes.dart';
 import 'package:finance/core/constants.dart';
 import 'package:finance/widgets/customer_card.dart';
 import 'package:finance/widgets/empty_state.dart';
+import 'package:finance/providers/route_provider.dart';
 
 /// Customer list screen with search, filter, and pull-to-refresh.
 ///
@@ -19,6 +20,8 @@ class CustomerListScreen extends ConsumerWidget {
     final customersAsync = ref.watch(filteredCustomersProvider);
     final searchQuery = ref.watch(customerSearchProvider);
     final activeFilter = ref.watch(customerFilterProvider);
+    final activeLocationFilter = ref.watch(customerLocationFilterProvider);
+    final routesAsync = ref.watch(allRoutesProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -61,6 +64,55 @@ class CustomerListScreen extends ConsumerWidget {
                     horizontal: 16, vertical: 12),
               ),
             ),
+          ),
+          
+          // Location Dropdown Filter
+          routesAsync.when(
+            data: (routes) {
+              final Set<String> uniqueLocations = {};
+              for (var route in routes) {
+                uniqueLocations.addAll(route.locations);
+              }
+              final sortedLocations = uniqueLocations.toList()..sort();
+              
+
+              
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: DropdownButtonFormField<String?>(
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.location_on, size: 20),
+                    hintText: 'Filter by Location',
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                  isExpanded: true,
+                  initialValue: activeLocationFilter,
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('All Locations'),
+                    ),
+                    ...sortedLocations.map((loc) {
+                      return DropdownMenuItem(
+                        value: loc,
+                        child: Text(loc),
+                      );
+                    }),
+                  ],
+                  onChanged: (val) {
+                    ref.read(customerLocationFilterProvider.notifier).state = val;
+                  },
+                ),
+              );
+            },
+            loading: () => _buildEmptyLocationDropdown(theme),
+            error: (err, stack) => _buildEmptyLocationDropdown(theme),
           ),
 
           // Filter chips row
@@ -230,6 +282,34 @@ class CustomerListScreen extends ConsumerWidget {
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4),
+    );
+  }
+
+  Widget _buildEmptyLocationDropdown(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: DropdownButtonFormField<String?>(
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.location_on, size: 20),
+          hintText: 'Filter by Location',
+          filled: true,
+          fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+        ),
+        isExpanded: true,
+        initialValue: null,
+        items: const [
+          DropdownMenuItem(
+            value: null,
+            child: Text('All Locations'),
+          ),
+        ],
+        onChanged: null,
+      ),
     );
   }
 }

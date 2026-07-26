@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/backup_service.dart';
 import '../../repository/settings_repository.dart';
+import '../../database/database_helper.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -90,6 +91,15 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const Divider(),
           ListTile(
+            leading: const Icon(Icons.map),
+            title: const Text('Route Planner'),
+            subtitle: const Text('Configure locations by day'),
+            onTap: () {
+              Navigator.pushNamed(context, '/routes');
+            },
+          ),
+          const Divider(),
+          ListTile(
             leading: const Icon(Icons.backup),
             title: const Text('Backup Database'),
             onTap: () async {
@@ -132,6 +142,41 @@ class SettingsScreen extends ConsumerWidget {
                   const Text('A professional flutter application for managing customer weekly installment collections.'),
                 ],
               );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.delete_forever, color: Colors.red),
+            title: const Text('Wipe All Data', style: TextStyle(color: Colors.red)),
+            subtitle: const Text('Deletes all customers and payments'),
+            onTap: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Wipe Database?'),
+                  content: const Text('This will permanently delete all customers, payments, and routing data. Are you absolutely sure?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Wipe Data'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm == true) {
+                await DatabaseHelper.instance.clearAllData();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('All data wiped successfully. Please restart the app.')),
+                  );
+                }
+              }
             },
           ),
           const Divider(),
