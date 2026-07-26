@@ -48,17 +48,7 @@ class CustomerRepository {
       await _collection.doc(customer.id).update(customer.toMap());
     }
   }
-  Future<void> extendLoan(String customerId, int extensionDays, String reason) async {
-    final customer = await getCustomerById(customerId);
-    if (customer == null) throw Exception('Customer not found');
-    
-    final updatedCustomer = customer.copyWith(
-      extensionDays: customer.extensionDays + extensionDays,
-      extensionReason: reason,
-      status: 'EXTENDED',
-    );
-    await updateCustomer(updatedCustomer);
-  }
+
 
   Future<void> renewLoan(String customerId, double principal, double interest, double newTotalPayable, double oldBalance) async {
     final customer = await getCustomerById(customerId);
@@ -90,8 +80,6 @@ class CustomerRepository {
       balanceAmount: newTotalPayable,
       startDate: DateTime.now(),
       status: 'ACTIVE',
-      extensionDays: 0, // Reset extensions
-      extensionReason: null,
       adjustedAmount: oldBalance,
       paidWeeks: [],
       pendingWeeks: [],

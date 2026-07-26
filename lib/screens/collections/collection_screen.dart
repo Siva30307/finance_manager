@@ -21,10 +21,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   final _amountController = TextEditingController();
   final _remarksController = TextEditingController();
   DateTime _paymentDate = DateTime.now();
-  String _paymentMode = AppConstants.paymentModes.first;
   Customer? _selectedCustomer;
   bool _isLoading = false;
-  final List<int> _selectedWeeks = [];
 
   @override
   void initState() {
@@ -40,23 +38,16 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     if (customer != null) {
       setState(() {
         _selectedCustomer = customer;
-        _selectedWeeks.clear();
-        for (int i = 1; i <= customer.totalWeeks; i++) {
-          if (!customer.paidWeeks.contains(i)) {
-            _selectedWeeks.add(i);
-            break;
-          }
-        }
         _updateAmount();
       });
     }
   }
 
   void _updateAmount() {
-    if (_selectedCustomer == null || _paymentMode == 'Pending') {
+    if (_selectedCustomer == null) {
       _amountController.text = '0';
     } else {
-      _amountController.text = (_selectedCustomer!.weeklyAmount * _selectedWeeks.length).toStringAsFixed(0);
+      _amountController.text = _selectedCustomer!.weeklyAmount.toStringAsFixed(0);
     }
   }
 
@@ -79,20 +70,12 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     setState(() => _isLoading = true);
 
     try {
-      if (_selectedWeeks.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select at least one week')),
-        );
-        setState(() => _isLoading = false);
-        return;
-      }
-      
       final payment = Payment(
         customerId: _selectedCustomer!.id!,
-        weekNumbers: List.from(_selectedWeeks),
+        weekNumbers: [],
         paymentDate: _paymentDate,
         amount: isPending ? 0.0 : double.parse(_amountController.text),
-        paymentMode: isPending ? 'Pending' : _paymentMode,
+        paymentMode: isPending ? 'Pending' : 'Cash',
         remarks: _remarksController.text.isEmpty ? null : _remarksController.text,
         createdAt: DateTime.now(),
       );
@@ -159,15 +142,6 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                             onChanged: (val) {
                               setState(() {
                                 _selectedCustomer = val;
-                                _selectedWeeks.clear();
-                                if (val != null) {
-                                  for (int i = 1; i <= val.totalWeeks; i++) {
-                                    if (!val.paidWeeks.contains(i)) {
-                                      _selectedWeeks.add(i);
-                                      break;
-                                    }
-                                  }
-                                }
                                 _updateAmount();
                               });
                             },
@@ -202,7 +176,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        'Select Weeks',
+                        'Past Week History',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
@@ -212,34 +186,46 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                           border: Border.all(color: Colors.grey.shade300),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: ListView.builder(
-                          itemCount: _selectedCustomer!.totalWeeks,
-                          itemBuilder: (context, index) {
-                            final weekNumber = index + 1;
-                            final isPaid = _selectedCustomer!.paidWeeks.contains(weekNumber);
-                            final isPending = _selectedCustomer!.pendingWeeks.contains(weekNumber);
-                            
-                            return CheckboxListTile(
-                              title: Text(
-                                'Week $weekNumber${isPending ? ' (Pending)' : ''}',
-                                style: TextStyle(
-                                  color: isPaid ? Colors.green : (isPending ? Colors.orange : null),
-                                  fontWeight: isPending ? FontWeight.bold : null,
-                                ),
-                              ),
-                              subtitle: Text(DateFormat(AppConstants.dateFormat).format(_selectedCustomer!.startDate.add(Duration(days: 7 * (weekNumber - 1))))),
-                              value: isPaid ? true : _selectedWeeks.contains(weekNumber),
-                              onChanged: isPaid ? null : (bool? val) {
-                                setState(() {
-                                  if (val == true) {
-                                    _selectedWeeks.add(weekNumber);
-                                  } else {
-                                    _selectedWeeks.remove(weekNumber);
-                                  }
-                                  _updateAmount();
-                                });
+                        child: Consumer(
+                          builder: (context, ref, child) {
+                            final historyAsync = ref.watch(paymentHistoryProvider(_selectedCustomer!.id!));
+                            return historyAsync.when(
+                              data: (payments) {
+                                if (payments.isEmpty) {
+                                  return const Center(child: Text('No payments yet', style: TextStyle(color: Colors.grey)));
+                                }
+                                return ListView.builder(
+                                  itemCount: payments.length,
+                                  itemBuilder: (context, index) {
+                                    // Payments are already ordered by date descending usually, but we want chronological "Week X"
+                                    // Let's just list them as "Payment {index}" or display date and amount.
+                                    final payment = payments[payments.length - 1 - index]; // reverse to show oldest first as Week 1
+                                    final weekNum = index + 1;
+                                    final isPending = payment.amount == 0 && payment.paymentMode == 'Pending';
+                                    
+                                    return ListTile(
+                                      title: Text(
+                                        'Week $weekNum',
+                                        style: TextStyle(
+                                          color: isPending ? Colors.orange : Colors.green,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      subtitle: Text(DateFormat(AppConstants.dateFormat).format(payment.paymentDate)),
+                                      trailing: Text(
+                                        isPending ? 'Pending' : '${AppConstants.currencySymbol}${payment.amount.toStringAsFixed(0)} Paid',
+                                        style: TextStyle(
+                                          color: isPending ? Colors.orange : Colors.green,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
                               },
-                              tileColor: isPaid ? Colors.green.withValues(alpha: 0.05) : null,
+                              loading: () => const Center(child: CircularProgressIndicator()),
+                              error: (e, st) => Center(child: Text('Error: $e')),
                             );
                           },
                         ),
@@ -247,12 +233,11 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _amountController,
-                        readOnly: true,
                         decoration: const InputDecoration(
-                          labelText: 'Amount (Auto-calculated)',
+                          labelText: 'Amount',
                           prefixIcon: Icon(Icons.currency_rupee),
                         ),
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (val) {
                           if (val == null || val.isEmpty) return 'Required';
                           final amount = double.tryParse(val);
@@ -275,22 +260,6 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                           );
                           if (date != null) {
                             setState(() => _paymentDate = date);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        decoration: const InputDecoration(
-                          labelText: 'Payment Mode',
-                          prefixIcon: Icon(Icons.payment),
-                        ),
-                        initialValue: _paymentMode,
-                        items: AppConstants.paymentModes.map((m) {
-                          return DropdownMenuItem(value: m, child: Text(m));
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            setState(() => _paymentMode = val);
                           }
                         },
                       ),
