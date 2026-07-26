@@ -7,6 +7,7 @@ import 'package:finance/repository/customer_repository.dart';
 import 'package:finance/core/constants.dart';
 import 'package:finance/widgets/custom_text_field.dart';
 import 'package:finance/widgets/loading_overlay.dart';
+import 'package:finance/providers/route_provider.dart';
 
 /// Add/Edit customer form screen.
 ///
@@ -26,7 +27,6 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
-  final _locationController = TextEditingController();
   final _principalAmountController = TextEditingController();
   final _interestAmountController = TextEditingController();
   final _loanAmountController = TextEditingController(); // Total Payable
@@ -39,6 +39,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   bool _isLoading = false;
   bool _isEditMode = false;
   Customer? _existingCustomer;
+  String? _selectedLocation;
 
   @override
   void didChangeDependencies() {
@@ -56,7 +57,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
     _nameController.text = customer.name;
     _phoneController.text = customer.phone;
     _addressController.text = customer.address;
-    _locationController.text = customer.location ?? '';
+    _selectedLocation = customer.location;
     _principalAmountController.text = customer.principalAmount.toString();
     _interestAmountController.text = customer.interestAmount.toString();
     _loanAmountController.text = customer.loanAmount.toString();
@@ -71,7 +72,6 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
     _nameController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
-    _locationController.dispose();
     _principalAmountController.dispose();
     _interestAmountController.dispose();
     _loanAmountController.dispose();
@@ -134,7 +134,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
-        location: _locationController.text.trim().isEmpty ? null : _locationController.text.trim(),
+        location: _selectedLocation,
         principalAmount: double.parse(_principalAmountController.text.trim()),
         interestAmount: double.parse(_interestAmountController.text.trim()),
         loanAmount: double.parse(_loanAmountController.text.trim()),
@@ -192,6 +192,7 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final routesAsync = ref.watch(allRoutesProvider);
     final dateFormat = DateFormat(AppConstants.dateFormat);
 
     return Scaffold(
@@ -304,12 +305,49 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-                CustomTextField(
-                  controller: _locationController,
-                  label: 'Routing Location',
-                  hint: 'Enter village or area for routing (Optional)',
-                  prefixIcon: Icons.map_outlined,
-                  textInputAction: TextInputAction.next,
+                routesAsync.when(
+                  data: (routes) {
+                    final Set<String> uniqueLocations = {};
+                    for (var route in routes) {
+                      uniqueLocations.addAll(route.locations);
+                    }
+                    final sortedLocations = uniqueLocations.toList()..sort();
+                    
+                    return DropdownButtonFormField<String?>(
+                      decoration: InputDecoration(
+                        labelText: 'Routing Location',
+                        hintText: 'Select village or area for routing (Optional)',
+                        prefixIcon: const Icon(Icons.map_outlined),
+                        filled: true,
+                        fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      isExpanded: true,
+                      initialValue: _selectedLocation,
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('None (No Route)'),
+                        ),
+                        ...sortedLocations.map((loc) {
+                          return DropdownMenuItem(
+                            value: loc,
+                            child: Text(loc),
+                          );
+                        }),
+                      ],
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedLocation = val;
+                        });
+                      },
+                    );
+                  },
+                  loading: () => const CircularProgressIndicator(),
+                  error: (err, stack) => const Text('Error loading locations'),
                 ),
                 const SizedBox(height: 14),
                 CustomTextField(

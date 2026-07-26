@@ -74,7 +74,6 @@ class DatabaseHelper {
         paidAmount    REAL    NOT NULL DEFAULT 0.0,
         balanceAmount REAL    NOT NULL DEFAULT 0.0,
         status        TEXT    NOT NULL DEFAULT 'Active',
-        status        TEXT    NOT NULL DEFAULT 'Active',
         profilePhoto  TEXT,
         createdAt     TEXT    NOT NULL,
         paidWeeks     TEXT    NOT NULL DEFAULT '[]',
