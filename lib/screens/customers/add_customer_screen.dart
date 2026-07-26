@@ -31,10 +31,10 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   final _interestAmountController = TextEditingController();
   final _loanAmountController = TextEditingController(); // Total Payable
   final _weeklyAmountController = TextEditingController();
-  final _totalWeeksController = TextEditingController();
+  final _totalWeeksController = TextEditingController(text: '12');
   final _notesController = TextEditingController();
 
-  DateTime? _startDate;
+  DateTime? _startDate = DateTime.now();
   String? _profilePhotoPath;
   bool _isLoading = false;
   bool _isEditMode = false;
