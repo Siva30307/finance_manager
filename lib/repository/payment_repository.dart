@@ -22,30 +22,10 @@ class PaymentRepository {
       final newBalanceAmount = customer.loanAmount - newPaidAmount;
       final newStatus = newBalanceAmount <= 0.0 ? 'completed' : customer.status;
 
-      List<int> updatedPaidWeeks = List.from(customer.paidWeeks);
-      List<int> updatedPendingWeeks = List.from(customer.pendingWeeks);
-      
-      if (payment.paymentMode == 'Pending') {
-        for (final w in payment.weekNumbers) {
-          if (!updatedPendingWeeks.contains(w) && !updatedPaidWeeks.contains(w)) {
-            updatedPendingWeeks.add(w);
-          }
-        }
-      } else {
-        for (final w in payment.weekNumbers) {
-          if (!updatedPaidWeeks.contains(w)) {
-            updatedPaidWeeks.add(w);
-          }
-          updatedPendingWeeks.remove(w);
-        }
-      }
-
       transaction.update(customerRef, {
         'paidAmount': newPaidAmount,
         'balanceAmount': newBalanceAmount < 0.0 ? 0.0 : newBalanceAmount,
         'status': newStatus,
-        'paidWeeks': updatedPaidWeeks,
-        'pendingWeeks': updatedPendingWeeks,
       });
 
       final paymentData = payment.toMap();

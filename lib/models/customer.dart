@@ -58,11 +58,6 @@ class Customer {
   /// List of week numbers (1-indexed) that are explicitly marked pending.
   final List<int> pendingWeeks;
 
-  /// Number of days the loan has been extended (grace period).
-  final int extensionDays;
-
-  /// Reason for the extension (e.g., "Medical").
-  final String? extensionReason;
 
   /// Amount adjusted from a previous loan when renewed.
   final double? adjustedAmount;
@@ -86,8 +81,6 @@ class Customer {
     required this.createdAt,
     this.paidWeeks = const [],
     this.pendingWeeks = const [],
-    this.extensionDays = 0,
-    this.extensionReason,
     this.adjustedAmount,
   });
 
@@ -104,7 +97,7 @@ class Customer {
     while (paidWeeks.contains(firstUnpaid) && firstUnpaid <= totalWeeks) {
       firstUnpaid++;
     }
-    return startDate.add(Duration(days: 7 * (firstUnpaid - 1) + extensionDays));
+    return startDate.add(Duration(days: 7 * (firstUnpaid - 1)));
   }
 
   /// Whether the customer's next payment is overdue.
@@ -143,8 +136,6 @@ class Customer {
       createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
       paidWeeks: _parseWeekList(map['paidWeeks']),
       pendingWeeks: _parseWeekList(map['pendingWeeks']),
-      extensionDays: (map['extensionDays'] as num?)?.toInt() ?? 0,
-      extensionReason: map['extensionReason'] as String?,
       adjustedAmount: (map['adjustedAmount'] as num?)?.toDouble(),
     );
   }
@@ -186,8 +177,6 @@ class Customer {
       'createdAt': createdAt.toIso8601String(),
       'paidWeeks': jsonEncode(paidWeeks),
       'pendingWeeks': jsonEncode(pendingWeeks),
-      'extensionDays': extensionDays,
-      'extensionReason': extensionReason,
       'adjustedAmount': adjustedAmount,
     };
   }
@@ -211,8 +200,6 @@ class Customer {
     DateTime? createdAt,
     List<int>? paidWeeks,
     List<int>? pendingWeeks,
-    int? extensionDays,
-    String? extensionReason,
     double? adjustedAmount,
   }) {
     return Customer(
@@ -233,8 +220,6 @@ class Customer {
       createdAt: createdAt ?? this.createdAt,
       paidWeeks: paidWeeks ?? this.paidWeeks,
       pendingWeeks: pendingWeeks ?? this.pendingWeeks,
-      extensionDays: extensionDays ?? this.extensionDays,
-      extensionReason: extensionReason ?? this.extensionReason,
       adjustedAmount: adjustedAmount ?? this.adjustedAmount,
     );
   }

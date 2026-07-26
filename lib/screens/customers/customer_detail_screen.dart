@@ -202,7 +202,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                                           fontWeight: FontWeight.bold)),
                                   numeric: true),
                               DataColumn(
-                                  label: Text('Mode',
+                                  label: Text('Status',
                                       style: TextStyle(
                                           fontWeight: FontWeight.bold))),
                               DataColumn(
@@ -210,9 +210,13 @@ class CustomerDetailScreen extends ConsumerWidget {
                                       style: TextStyle(
                                           fontWeight: FontWeight.bold))),
                             ],
-                            rows: payments.map((payment) {
+                            rows: payments.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              final payment = entry.value;
+                              final weekNum = payments.length - index;
+                              
                               return DataRow(cells: [
-                                DataCell(Text(payment.weekNumbers.join(', '))),
+                                DataCell(Text('Week $weekNum')),
                                 DataCell(Text(dateFormat
                                     .format(payment.paymentDate))),
                                 DataCell(Text(
