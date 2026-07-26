@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:finance/models/customer.dart';
-import 'package:finance/models/payment.dart';
 import 'package:finance/providers/customer_provider.dart';
 import 'package:finance/providers/payment_provider.dart';
 import 'package:finance/repository/customer_repository.dart';
@@ -317,7 +316,19 @@ class CustomerDetailScreen extends ConsumerWidget {
                 children: [
                   _buildDetailItem(
                     context,
-                    'Loan Amount',
+                    'Principal',
+                    '${AppConstants.currencySymbol}${currencyFormat.format(customer.principalAmount)}',
+                    Icons.account_balance_wallet,
+                  ),
+                  _buildDetailItem(
+                    context,
+                    'Interest',
+                    '${AppConstants.currencySymbol}${currencyFormat.format(customer.interestAmount)}',
+                    Icons.percent,
+                  ),
+                  _buildDetailItem(
+                    context,
+                    'Total Payable',
                     '${AppConstants.currencySymbol}${currencyFormat.format(customer.loanAmount)}',
                     Icons.account_balance,
                   ),
@@ -552,7 +563,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                       content: const Text('Customer deleted successfully'),
                       backgroundColor: Colors.green.shade600,
                       behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
+                             shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
                   );
@@ -587,14 +598,6 @@ class CustomerDetailScreen extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _showExtendDialog(context, ref, customer),
-              icon: const Icon(Icons.more_time),
-              label: const Text('Extend Grace'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
             child: FilledButton.tonalIcon(
               onPressed: () => _showRenewDialog(context, ref, customer),
               icon: const Icon(Icons.autorenew),
@@ -606,58 +609,6 @@ class CustomerDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _showExtendDialog(BuildContext context, WidgetRef ref, Customer customer) {
-    final daysController = TextEditingController();
-    final reasonController = TextEditingController();
-    
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Extend Loan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: daysController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Grace Period (Days)',
-                hintText: 'e.g., 14 for 2 weeks',
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Reason for extension',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final days = int.tryParse(daysController.text);
-              if (days == null || days <= 0) return;
-              
-              Navigator.of(dialogContext).pop();
-              try {
-                await CustomerRepository().extendLoan(customer.id!, days, reasonController.text);
-                if (context.mounted) ref.invalidate(customerDetailProvider(customer.id!));
-              } catch (e) {
-                // handle error
-              }
-            },
-            child: const Text('Extend'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showRenewDialog(BuildContext context, WidgetRef ref, Customer customer) {
     final principalController = TextEditingController(text: '10000');
@@ -740,7 +691,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                   
                   Navigator.of(dialogContext).pop();
                   try {
-                    await CustomerRepository().renewLoan(customer.id!, totalPayable, customer.balanceAmount);
+                    await CustomerRepository().renewLoan(customer.id!, principal, interest, totalPayable, customer.balanceAmount);
                     if (context.mounted) {
                       ref.invalidate(customerDetailProvider(customer.id!));
                       ref.invalidate(paymentHistoryProvider(customer.id!));

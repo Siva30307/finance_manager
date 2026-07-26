@@ -19,7 +19,13 @@ class Customer {
   /// Residential or business address.
   final String address;
 
-  /// Total loan principal disbursed to the customer.
+  /// Total loan principal disbursed to the customer (e.g., 10000).
+  final double principalAmount;
+
+  /// Interest amount charged on the principal (e.g., 2000).
+  final double interestAmount;
+
+  /// Total loan amount (Principal + Interest) to be collected (e.g., 12000).
   final double loanAmount;
 
   /// Fixed amount to be collected every week.
@@ -67,6 +73,8 @@ class Customer {
     required this.name,
     required this.phone,
     required this.address,
+    required this.principalAmount,
+    required this.interestAmount,
     required this.loanAmount,
     required this.weeklyAmount,
     required this.startDate,
@@ -122,6 +130,8 @@ class Customer {
       name: map['name'] as String? ?? 'Unknown',
       phone: map['phone'] as String? ?? '',
       address: map['address'] as String? ?? '',
+      principalAmount: (map['principalAmount'] as num?)?.toDouble() ?? (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
+      interestAmount: (map['interestAmount'] as num?)?.toDouble() ?? 0.0,
       loanAmount: (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
       weeklyAmount: (map['weeklyAmount'] as num?)?.toDouble() ?? 0.0,
       startDate: map['startDate'] != null ? DateTime.parse(map['startDate'] as String) : DateTime.now(),
@@ -163,6 +173,8 @@ class Customer {
       'name': name,
       'phone': phone,
       'address': address,
+      'principalAmount': principalAmount,
+      'interestAmount': interestAmount,
       'loanAmount': loanAmount,
       'weeklyAmount': weeklyAmount,
       'startDate': startDate.toIso8601String(),
@@ -186,6 +198,8 @@ class Customer {
     String? name,
     String? phone,
     String? address,
+    double? principalAmount,
+    double? interestAmount,
     double? loanAmount,
     double? weeklyAmount,
     DateTime? startDate,
@@ -206,6 +220,8 @@ class Customer {
       name: name ?? this.name,
       phone: phone ?? this.phone,
       address: address ?? this.address,
+      principalAmount: principalAmount ?? this.principalAmount,
+      interestAmount: interestAmount ?? this.interestAmount,
       loanAmount: loanAmount ?? this.loanAmount,
       weeklyAmount: weeklyAmount ?? this.weeklyAmount,
       startDate: startDate ?? this.startDate,
