@@ -5,6 +5,7 @@ import 'package:finance/core/constants.dart';
 import '../../models/customer.dart';
 import '../../models/payment.dart';
 import 'package:finance/providers/payment_provider.dart';
+import 'package:finance/providers/route_provider.dart';
 import '../../providers/customer_provider.dart';
 
 class CollectionScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   DateTime _paymentDate = DateTime.now();
   Customer? _selectedCustomer;
   bool _isLoading = false;
+  bool _filterByTodayRoute = true;
 
   @override
   void initState() {
@@ -110,6 +112,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
   @override
   Widget build(BuildContext context) {
     final customersAsync = ref.watch(filteredCustomersProvider);
+    final todayRouteAsync = ref.watch(todayRouteProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -133,7 +136,17 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                               prefixIcon: Icon(Icons.person),
                             ),
                             initialValue: _selectedCustomer,
-                            items: customers.where((c) => c.status != AppConstants.statusCompleted).map((c) {
+                            items: customers.where((c) {
+                              if (c.status == AppConstants.statusCompleted) return false;
+                              
+                              if (_filterByTodayRoute) {
+                                final plan = todayRouteAsync.value;
+                                if (plan != null && plan.locations.isNotEmpty) {
+                                  return c.location != null && plan.locations.contains(c.location);
+                                }
+                              }
+                              return true;
+                            }).map((c) {
                               return DropdownMenuItem(
                                 value: c,
                                 child: Text('${c.name} - ${c.phone}'),
@@ -151,7 +164,25 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                         loading: () => const Center(child: CircularProgressIndicator()),
                         error: (err, stack) => Text('Error loading customers: $err'),
                       ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
+                    if (widget.preselectedCustomerId == null)
+                      SwitchListTile(
+                        title: const Text("Show only today's route"),
+                        subtitle: todayRouteAsync.when(
+                          data: (plan) => Text(plan != null && plan.locations.isNotEmpty ? 'Locations: ${plan.locations.join(', ')}' : 'No route defined for today'),
+                          loading: () => const Text('Loading...'),
+                          error: (e, s) => const Text('Error loading route'),
+                        ),
+                        value: _filterByTodayRoute,
+                        onChanged: (val) {
+                          setState(() {
+                            _filterByTodayRoute = val;
+                            _selectedCustomer = null;
+                            _amountController.text = '';
+                          });
+                        },
+                      ),
+                    const SizedBox(height: 12),
                     if (_selectedCustomer != null) ...[
                       Card(
                         child: Padding(

@@ -19,6 +19,9 @@ class Customer {
   /// Residential or business address.
   final String address;
 
+  /// The routing location where this customer resides (e.g., "Location A").
+  final String? location;
+
   /// Total loan principal disbursed to the customer (e.g., 10000).
   final double principalAmount;
 
@@ -68,6 +71,7 @@ class Customer {
     required this.name,
     required this.phone,
     required this.address,
+    this.location,
     required this.principalAmount,
     required this.interestAmount,
     required this.loanAmount,
@@ -123,6 +127,7 @@ class Customer {
       name: map['name'] as String? ?? 'Unknown',
       phone: map['phone'] as String? ?? '',
       address: map['address'] as String? ?? '',
+      location: map['location'] as String?,
       principalAmount: (map['principalAmount'] as num?)?.toDouble() ?? (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
       interestAmount: (map['interestAmount'] as num?)?.toDouble() ?? 0.0,
       loanAmount: (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
@@ -164,6 +169,7 @@ class Customer {
       'name': name,
       'phone': phone,
       'address': address,
+      'location': location,
       'principalAmount': principalAmount,
       'interestAmount': interestAmount,
       'loanAmount': loanAmount,
@@ -187,6 +193,7 @@ class Customer {
     String? name,
     String? phone,
     String? address,
+    String? location,
     double? principalAmount,
     double? interestAmount,
     double? loanAmount,
@@ -207,6 +214,7 @@ class Customer {
       name: name ?? this.name,
       phone: phone ?? this.phone,
       address: address ?? this.address,
+      location: location ?? this.location,
       principalAmount: principalAmount ?? this.principalAmount,
       interestAmount: interestAmount ?? this.interestAmount,
       loanAmount: loanAmount ?? this.loanAmount,

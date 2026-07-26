@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:finance/providers/dashboard_provider.dart';
+import 'package:finance/providers/route_provider.dart';
 import 'package:finance/core/routes.dart';
 import 'package:finance/core/constants.dart';
 import 'package:finance/widgets/stat_card.dart';
@@ -19,6 +20,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(dashboardStatsProvider);
+    final todayRouteAsync = ref.watch(todayRouteProvider);
     final theme = Theme.of(context);
     final currencyFormat = NumberFormat('#,##,###.##', 'en_IN');
 
@@ -47,6 +49,7 @@ class DashboardScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(dashboardStatsProvider);
+          ref.invalidate(todayRouteProvider);
         },
         child: dashboardAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -86,6 +89,48 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                
+                // Today's Route
+                todayRouteAsync.when(
+                  data: (plan) {
+                    final locationsStr = plan != null && plan.locations.isNotEmpty 
+                        ? plan.locations.join(' \u2022 ') 
+                        : 'No route defined for today';
+                    return Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer.withAlpha((0.5 * 255).toInt()),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.colorScheme.primary.withAlpha((0.2 * 255).toInt())),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.map, size: 16, color: theme.colorScheme.primary),
+                              const SizedBox(width: 8),
+                              Text(
+                                "Today's Route",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(locationsStr, style: theme.textTheme.bodyMedium),
+                        ],
+                      ),
+                    );
+                  },
+                  loading: () => const SizedBox.shrink(),
+                  error: (err, stack) => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 16),
 
                 // Stats grid - 2 columns
                 Padding(
@@ -192,7 +237,7 @@ class DashboardScreen extends ConsumerWidget {
                           },
                         ),
                       ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
                 // Recent payments section
                 _buildSectionHeader(

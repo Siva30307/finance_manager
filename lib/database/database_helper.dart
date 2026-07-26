@@ -74,7 +74,6 @@ class DatabaseHelper {
         paidAmount    REAL    NOT NULL DEFAULT 0.0,
         balanceAmount REAL    NOT NULL DEFAULT 0.0,
         status        TEXT    NOT NULL DEFAULT 'Active',
-        status        TEXT    NOT NULL DEFAULT 'Active',
         profilePhoto  TEXT,
         createdAt     TEXT    NOT NULL,
         paidWeeks     TEXT    NOT NULL DEFAULT '[]',
@@ -138,6 +137,16 @@ class DatabaseHelper {
       // Convert existing weekNumber integer to JSON array string
       await db.execute('UPDATE payments SET weekNumbers = "[" || weekNumber || "]" WHERE weekNumber IS NOT NULL');
     }
+  }
+
+  /// Completely wipes all data from customers and payments tables.
+  /// (Settings are preserved).
+  Future<void> clearAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('payments');
+      await txn.delete('customers');
+    });
   }
 
   // =========================================================================

@@ -5,10 +5,13 @@ import 'package:finance/models/loan_archive.dart';
 class CustomerRepository {
   final CollectionReference _collection = FirebaseFirestore.instance.collection('customers');
 
-  Future<List<Customer>> getCustomers({String? search, String? statusFilter}) async {
+  Future<List<Customer>> getCustomers({String? search, String? statusFilter, String? locationFilter}) async {
     Query query = _collection;
     if (statusFilter != null && statusFilter.isNotEmpty && statusFilter.toLowerCase() != 'all') {
       query = query.where('status', isEqualTo: statusFilter.toLowerCase());
+    }
+    if (locationFilter != null && locationFilter.isNotEmpty && locationFilter.toLowerCase() != 'all') {
+      query = query.where('location', isEqualTo: locationFilter);
     }
     
     final snapshot = await query.get();
