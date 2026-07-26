@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'package:finance/models/customer.dart';
-import 'package:finance/models/payment.dart';
 import 'package:finance/providers/customer_provider.dart';
 import 'package:finance/providers/payment_provider.dart';
 import 'package:finance/repository/customer_repository.dart';
@@ -317,7 +316,19 @@ class CustomerDetailScreen extends ConsumerWidget {
                 children: [
                   _buildDetailItem(
                     context,
-                    'Loan Amount',
+                    'Principal',
+                    '${AppConstants.currencySymbol}${currencyFormat.format(customer.principalAmount)}',
+                    Icons.account_balance_wallet,
+                  ),
+                  _buildDetailItem(
+                    context,
+                    'Interest',
+                    '${AppConstants.currencySymbol}${currencyFormat.format(customer.interestAmount)}',
+                    Icons.percent,
+                  ),
+                  _buildDetailItem(
+                    context,
+                    'Total Payable',
                     '${AppConstants.currencySymbol}${currencyFormat.format(customer.loanAmount)}',
                     Icons.account_balance,
                   ),
@@ -552,7 +563,7 @@ class CustomerDetailScreen extends ConsumerWidget {
                       content: const Text('Customer deleted successfully'),
                       backgroundColor: Colors.green.shade600,
                       behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
+                             shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
                   );
@@ -587,14 +598,6 @@ class CustomerDetailScreen extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _showExtendDialog(context, ref, customer),
-              icon: const Icon(Icons.more_time),
-              label: const Text('Extend Grace'),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
             child: FilledButton.tonalIcon(
               onPressed: () => _showRenewDialog(context, ref, customer),
               icon: const Icon(Icons.autorenew),
@@ -606,106 +609,102 @@ class CustomerDetailScreen extends ConsumerWidget {
     );
   }
 
-  void _showExtendDialog(BuildContext context, WidgetRef ref, Customer customer) {
-    final daysController = TextEditingController();
-    final reasonController = TextEditingController();
-    
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Extend Loan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: daysController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Grace Period (Days)',
-                hintText: 'e.g., 14 for 2 weeks',
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Reason for extension',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final days = int.tryParse(daysController.text);
-              if (days == null || days <= 0) return;
-              
-              Navigator.of(dialogContext).pop();
-              try {
-                await CustomerRepository().extendLoan(customer.id!, days, reasonController.text);
-                if (context.mounted) ref.invalidate(customerDetailProvider(customer.id!));
-              } catch (e) {
-                // handle error
-              }
-            },
-            child: const Text('Extend'),
-          ),
-        ],
-      ),
-    );
-  }
 
   void _showRenewDialog(BuildContext context, WidgetRef ref, Customer customer) {
-    final amountController = TextEditingController();
-    
+    final principalController = TextEditingController(text: '10000');
+    double principal = 10000;
+    double interest = 2000;
+    double totalPayable = 12000;
+    double disbursement = principal - customer.balanceAmount;
+
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Renew Loan'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Old Pending: ₹${customer.balanceAmount.toStringAsFixed(0)}'),
-            const SizedBox(height: 16),
-            TextField(
-              controller: amountController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'New Loan Amount',
-                prefixText: '₹ ',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) {
+          void updateCalculations(String value) {
+            final p = double.tryParse(value) ?? 0.0;
+            setState(() {
+              principal = p;
+              interest = p * 0.20; // 20% interest pucca
+              totalPayable = principal + interest;
+              disbursement = principal - customer.balanceAmount;
+            });
+          }
+
+          return AlertDialog(
+            title: const Text('Renew Loan'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Previous Pending Dues: ₹${customer.balanceAmount.toStringAsFixed(0)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: principalController,
+                    keyboardType: TextInputType.number,
+                    onChanged: updateCalculations,
+                    decoration: const InputDecoration(
+                      labelText: 'New Principal Amount',
+                      prefixText: '₹ ',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Interest (20% fixed): ₹${interest.toStringAsFixed(0)}'),
+                  const SizedBox(height: 8),
+                  Text('Total Payable (12 Weeks): ₹${totalPayable.toStringAsFixed(0)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Amount to give customer:',
+                            style: TextStyle(fontSize: 12, color: Colors.green)),
+                        const SizedBox(height: 4),
+                        Text('₹${disbursement.toStringAsFixed(0)}',
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: disbursement >= 0 ? Colors.green.shade800 : Colors.red)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final amount = double.tryParse(amountController.text);
-              if (amount == null || amount <= 0) return;
-              
-              Navigator.of(dialogContext).pop();
-              try {
-                await CustomerRepository().renewLoan(customer.id!, amount, customer.balanceAmount);
-                if (context.mounted) {
-                  ref.invalidate(customerDetailProvider(customer.id!));
-                  ref.invalidate(paymentHistoryProvider(customer.id!));
-                }
-              } catch (e) {
-                // handle error
-              }
-            },
-            child: const Text('Renew'),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: disbursement < 0 ? null : () async {
+                  if (totalPayable <= 0) return;
+                  
+                  Navigator.of(dialogContext).pop();
+                  try {
+                    await CustomerRepository().renewLoan(customer.id!, principal, interest, totalPayable, customer.balanceAmount);
+                    if (context.mounted) {
+                      ref.invalidate(customerDetailProvider(customer.id!));
+                      ref.invalidate(paymentHistoryProvider(customer.id!));
+                    }
+                  } catch (e) {
+                    // handle error
+                  }
+                },
+                child: const Text('Confirm Renewal'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

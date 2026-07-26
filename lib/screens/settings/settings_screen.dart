@@ -4,7 +4,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/backup_service.dart';
 import '../../repository/settings_repository.dart';
-import '../../database/database_helper.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});

@@ -7,7 +7,6 @@ import 'package:finance/core/constants.dart';
 import 'package:finance/widgets/stat_card.dart';
 import 'package:finance/widgets/customer_card.dart';
 import 'package:finance/widgets/payment_tile.dart';
-import 'package:finance/widgets/empty_state.dart';
 
 /// Dashboard screen showing an overview of business stats,
 /// customers due today, and recent payment activity.

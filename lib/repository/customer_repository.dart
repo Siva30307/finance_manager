@@ -60,7 +60,7 @@ class CustomerRepository {
     await updateCustomer(updatedCustomer);
   }
 
-  Future<void> renewLoan(String customerId, double newLoanAmount, double oldBalance) async {
+  Future<void> renewLoan(String customerId, double principal, double interest, double newTotalPayable, double oldBalance) async {
     final customer = await getCustomerById(customerId);
     if (customer == null) throw Exception('Customer not found');
     
@@ -79,18 +79,22 @@ class CustomerRepository {
     await FirebaseFirestore.instance.collection('loan_history').add(archive.toMap());
     
     // 2. Overwrite customer with new loan data
-    final weeklyAmount = newLoanAmount / 12; // Assuming default 12 weeks
+    final weeklyAmount = newTotalPayable / 12; // Assuming default 12 weeks
     final updatedCustomer = customer.copyWith(
-      loanAmount: newLoanAmount,
+      principalAmount: principal,
+      interestAmount: interest,
+      loanAmount: newTotalPayable,
       weeklyAmount: weeklyAmount,
       totalWeeks: 12, // Default 12 weeks for new loan
       paidAmount: 0,
-      balanceAmount: newLoanAmount,
+      balanceAmount: newTotalPayable,
       startDate: DateTime.now(),
       status: 'ACTIVE',
       extensionDays: 0, // Reset extensions
       extensionReason: null,
       adjustedAmount: oldBalance,
+      paidWeeks: [],
+      pendingWeeks: [],
     );
     
     await updateCustomer(updatedCustomer);

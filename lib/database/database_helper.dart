@@ -40,7 +40,7 @@ class DatabaseHelper {
   // ---------------------------------------------------------------------------
 
   static const String _dbName = 'weekly_collection.db';
-  static const int _dbVersion = 1;
+  static const int _dbVersion = 2;
 
   Future<Database> _initDatabase() async {
     final directory = await getApplicationDocumentsDirectory();
@@ -50,6 +50,7 @@ class DatabaseHelper {
       path,
       version: _dbVersion,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
       onConfigure: (db) async {
         // Enable foreign-key enforcement.
         await db.execute('PRAGMA foreign_keys = ON');
@@ -73,8 +74,14 @@ class DatabaseHelper {
         paidAmount    REAL    NOT NULL DEFAULT 0.0,
         balanceAmount REAL    NOT NULL DEFAULT 0.0,
         status        TEXT    NOT NULL DEFAULT 'Active',
+        status        TEXT    NOT NULL DEFAULT 'Active',
         profilePhoto  TEXT,
-        createdAt     TEXT    NOT NULL
+        createdAt     TEXT    NOT NULL,
+        paidWeeks     TEXT    NOT NULL DEFAULT '[]',
+        pendingWeeks  TEXT    NOT NULL DEFAULT '[]',
+        extensionDays INTEGER NOT NULL DEFAULT 0,
+        extensionReason TEXT,
+        adjustedAmount  REAL
       )
     ''');
 
@@ -83,7 +90,7 @@ class DatabaseHelper {
       CREATE TABLE payments (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         customerId  INTEGER NOT NULL,
-        weekNumber  INTEGER NOT NULL,
+        weekNumbers TEXT    NOT NULL DEFAULT '[]',
         paymentDate TEXT    NOT NULL,
         amount      REAL    NOT NULL,
         paymentMode TEXT    NOT NULL,
@@ -114,6 +121,23 @@ class DatabaseHelper {
     await db.insert('settings', {'key': 'username', 'value': 'admin'});
     await db.insert('settings', {'key': 'password', 'value': 'admin123'});
     await db.insert('settings', {'key': 'dark_mode', 'value': 'false'});
+  }
+
+  /// Handles database upgrades from older versions.
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Add missing columns to customers table
+      await db.execute('ALTER TABLE customers ADD COLUMN paidWeeks TEXT NOT NULL DEFAULT "[]"');
+      await db.execute('ALTER TABLE customers ADD COLUMN pendingWeeks TEXT NOT NULL DEFAULT "[]"');
+      await db.execute('ALTER TABLE customers ADD COLUMN extensionDays INTEGER NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE customers ADD COLUMN extensionReason TEXT');
+      await db.execute('ALTER TABLE customers ADD COLUMN adjustedAmount REAL');
+      
+      // Add missing column to payments table and migrate data
+      await db.execute('ALTER TABLE payments ADD COLUMN weekNumbers TEXT NOT NULL DEFAULT "[]"');
+      // Convert existing weekNumber integer to JSON array string
+      await db.execute('UPDATE payments SET weekNumbers = "[" || weekNumber || "]" WHERE weekNumber IS NOT NULL');
+    }
   }
 
   // =========================================================================
@@ -371,7 +395,7 @@ class DatabaseHelper {
       'payments',
       where: 'customerId = ?',
       whereArgs: [customerId],
-      orderBy: 'paymentDate DESC, weekNumber DESC',
+      orderBy: 'paymentDate DESC',
     );
     return maps.map((m) => Payment.fromMap(m)).toList();
   }

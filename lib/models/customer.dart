@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Represents a customer (borrower) in the weekly collection system.
 ///
 /// Each customer has a loan with a fixed [loanAmount] broken into
@@ -17,7 +19,13 @@ class Customer {
   /// Residential or business address.
   final String address;
 
-  /// Total loan principal disbursed to the customer.
+  /// Total loan principal disbursed to the customer (e.g., 10000).
+  final double principalAmount;
+
+  /// Interest amount charged on the principal (e.g., 2000).
+  final double interestAmount;
+
+  /// Total loan amount (Principal + Interest) to be collected (e.g., 12000).
   final double loanAmount;
 
   /// Fixed amount to be collected every week.
@@ -65,6 +73,8 @@ class Customer {
     required this.name,
     required this.phone,
     required this.address,
+    required this.principalAmount,
+    required this.interestAmount,
     required this.loanAmount,
     required this.weeklyAmount,
     required this.startDate,
@@ -120,6 +130,8 @@ class Customer {
       name: map['name'] as String? ?? 'Unknown',
       phone: map['phone'] as String? ?? '',
       address: map['address'] as String? ?? '',
+      principalAmount: (map['principalAmount'] as num?)?.toDouble() ?? (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
+      interestAmount: (map['interestAmount'] as num?)?.toDouble() ?? 0.0,
       loanAmount: (map['loanAmount'] as num?)?.toDouble() ?? 0.0,
       weeklyAmount: (map['weeklyAmount'] as num?)?.toDouble() ?? 0.0,
       startDate: map['startDate'] != null ? DateTime.parse(map['startDate'] as String) : DateTime.now(),
@@ -129,12 +141,29 @@ class Customer {
       status: map['status'] as String? ?? 'Active',
       profilePhoto: map['profilePhoto'] as String?,
       createdAt: map['createdAt'] != null ? DateTime.parse(map['createdAt'] as String) : DateTime.now(),
-      paidWeeks: (map['paidWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
-      pendingWeeks: (map['pendingWeeks'] as List<dynamic>?)?.whereType<int>().toList() ?? [],
+      paidWeeks: _parseWeekList(map['paidWeeks']),
+      pendingWeeks: _parseWeekList(map['pendingWeeks']),
       extensionDays: (map['extensionDays'] as num?)?.toInt() ?? 0,
       extensionReason: map['extensionReason'] as String?,
       adjustedAmount: (map['adjustedAmount'] as num?)?.toDouble(),
     );
+  }
+
+  static List<int> _parseWeekList(dynamic value) {
+    if (value == null) return [];
+    if (value is String) {
+      if (value.isEmpty) return [];
+      try {
+        final decoded = jsonDecode(value) as List;
+        return decoded.map((e) => e as int).toList();
+      } catch (_) {
+        return [];
+      }
+    }
+    if (value is List) {
+      return value.whereType<int>().toList();
+    }
+    return [];
   }
 
   /// Converts this instance to a map suitable for SQLite insertion/update.
@@ -144,6 +173,8 @@ class Customer {
       'name': name,
       'phone': phone,
       'address': address,
+      'principalAmount': principalAmount,
+      'interestAmount': interestAmount,
       'loanAmount': loanAmount,
       'weeklyAmount': weeklyAmount,
       'startDate': startDate.toIso8601String(),
@@ -153,8 +184,8 @@ class Customer {
       'status': status,
       'profilePhoto': profilePhoto,
       'createdAt': createdAt.toIso8601String(),
-      'paidWeeks': paidWeeks,
-      'pendingWeeks': pendingWeeks,
+      'paidWeeks': jsonEncode(paidWeeks),
+      'pendingWeeks': jsonEncode(pendingWeeks),
       'extensionDays': extensionDays,
       'extensionReason': extensionReason,
       'adjustedAmount': adjustedAmount,
@@ -167,6 +198,8 @@ class Customer {
     String? name,
     String? phone,
     String? address,
+    double? principalAmount,
+    double? interestAmount,
     double? loanAmount,
     double? weeklyAmount,
     DateTime? startDate,
@@ -187,6 +220,8 @@ class Customer {
       name: name ?? this.name,
       phone: phone ?? this.phone,
       address: address ?? this.address,
+      principalAmount: principalAmount ?? this.principalAmount,
+      interestAmount: interestAmount ?? this.interestAmount,
       loanAmount: loanAmount ?? this.loanAmount,
       weeklyAmount: weeklyAmount ?? this.weeklyAmount,
       startDate: startDate ?? this.startDate,

@@ -26,7 +26,9 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
-  final _loanAmountController = TextEditingController();
+  final _principalAmountController = TextEditingController();
+  final _interestAmountController = TextEditingController();
+  final _loanAmountController = TextEditingController(); // Total Payable
   final _weeklyAmountController = TextEditingController();
   final _totalWeeksController = TextEditingController();
   final _notesController = TextEditingController();
@@ -53,6 +55,9 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
     _nameController.text = customer.name;
     _phoneController.text = customer.phone;
     _addressController.text = customer.address;
+    _addressController.text = customer.address;
+    _principalAmountController.text = customer.principalAmount.toString();
+    _interestAmountController.text = customer.interestAmount.toString();
     _loanAmountController.text = customer.loanAmount.toString();
     _weeklyAmountController.text = customer.weeklyAmount.toString();
     _totalWeeksController.text = customer.totalWeeks.toString();
@@ -125,6 +130,8 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
         name: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
         address: _addressController.text.trim(),
+        principalAmount: double.parse(_principalAmountController.text.trim()),
+        interestAmount: double.parse(_interestAmountController.text.trim()),
         loanAmount: double.parse(_loanAmountController.text.trim()),
         weeklyAmount: double.parse(_weeklyAmountController.text.trim()),
         startDate: _startDate!,
@@ -309,9 +316,59 @@ class _AddCustomerScreenState extends ConsumerState<AddCustomerScreen> {
                   children: [
                     Expanded(
                       child: CustomTextField(
+                        controller: _principalAmountController,
+                        label: 'Principal *',
+                        hint: '10000',
+                        prefixIcon: Icons.account_balance_wallet,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (val) {
+                          final principal = double.tryParse(val) ?? 0.0;
+                          final interest = principal * 0.20;
+                          final total = principal + interest;
+                          final weeks = int.tryParse(_totalWeeksController.text) ?? 12;
+                          _interestAmountController.text = interest.toStringAsFixed(0);
+                          _loanAmountController.text = total.toStringAsFixed(0);
+                          _weeklyAmountController.text = (total / weeks).toStringAsFixed(0);
+                        },
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return 'Required';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        controller: _interestAmountController,
+                        label: 'Interest *',
+                        hint: '2000',
+                        prefixIcon: Icons.percent,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (val) {
+                          final principal = double.tryParse(_principalAmountController.text) ?? 0.0;
+                          final interest = double.tryParse(val) ?? 0.0;
+                          final total = principal + interest;
+                          final weeks = int.tryParse(_totalWeeksController.text) ?? 12;
+                          _loanAmountController.text = total.toStringAsFixed(0);
+                          _weeklyAmountController.text = (total / weeks).toStringAsFixed(0);
+                        },
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) return 'Required';
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
                         controller: _loanAmountController,
-                        label: 'Loan Amount *',
-                        hint: '0.00',
+                        label: 'Total Payable *',
+                        hint: '12000',
+                        readOnly: true,
                         prefixIcon: Icons.currency_rupee,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),

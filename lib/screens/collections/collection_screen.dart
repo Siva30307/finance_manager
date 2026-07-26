@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import '../../core/constants.dart';
+import 'package:finance/core/constants.dart';
 import '../../models/customer.dart';
 import '../../models/payment.dart';
 import 'package:finance/providers/payment_provider.dart';
 import '../../providers/customer_provider.dart';
-import '../../repository/payment_repository.dart';
-import '../../database/database_helper.dart';
 
 class CollectionScreen extends ConsumerStatefulWidget {
   final String? preselectedCustomerId;
@@ -69,8 +67,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
     super.dispose();
   }
 
-  Future<void> _savePayment() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _savePayment({bool isPending = false}) async {
+    if (!isPending && !_formKey.currentState!.validate()) return;
     if (_selectedCustomer == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a customer')),
@@ -93,8 +91,8 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         customerId: _selectedCustomer!.id!,
         weekNumbers: List.from(_selectedWeeks),
         paymentDate: _paymentDate,
-        amount: double.parse(_amountController.text),
-        paymentMode: _paymentMode,
+        amount: isPending ? 0.0 : double.parse(_amountController.text),
+        paymentMode: isPending ? 'Pending' : _paymentMode,
         remarks: _remarksController.text.isEmpty ? null : _remarksController.text,
         createdAt: DateTime.now(),
       );
@@ -105,12 +103,13 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
       // Refresh providers
       ref.invalidate(filteredCustomersProvider);
       ref.invalidate(customerDetailProvider(_selectedCustomer!.id!));
+      ref.invalidate(paymentHistoryProvider(_selectedCustomer!.id!));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Payment recorded successfully')),
         );
-        Navigator.pop(context);
+        Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
@@ -222,7 +221,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                             
                             return CheckboxListTile(
                               title: Text(
-                                'Week $weekNumber' + (isPending ? ' (Pending)' : ''),
+                                'Week $weekNumber${isPending ? ' (Pending)' : ''}',
                                 style: TextStyle(
                                   color: isPaid ? Colors.green : (isPending ? Colors.orange : null),
                                   fontWeight: isPending ? FontWeight.bold : null,
@@ -305,12 +304,30 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
                         maxLines: 2,
                       ),
                       const SizedBox(height: 32),
-                      ElevatedButton(
-                        onPressed: _savePayment,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                        ),
-                        child: const Text('Save Payment', style: TextStyle(fontSize: 16)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _savePayment(isPending: true),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                foregroundColor: Colors.orange.shade800,
+                                side: BorderSide(color: Colors.orange.shade800),
+                              ),
+                              child: const Text('Mark as Pending', style: TextStyle(fontSize: 16)),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () => _savePayment(isPending: false),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                              ),
+                              child: const Text('Add Payment', style: TextStyle(fontSize: 16)),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],

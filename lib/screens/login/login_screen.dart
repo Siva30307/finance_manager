@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:finance/providers/auth_provider.dart';
 import 'package:finance/core/routes.dart';
-import 'package:finance/widgets/custom_text_field.dart';
 
 /// Beautiful login screen with gradient background, glassmorphism card,
 /// and smooth animations. Authenticates using [authStateProvider].

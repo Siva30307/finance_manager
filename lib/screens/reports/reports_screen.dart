@@ -5,10 +5,9 @@ import 'package:printing/printing.dart';
 import '../../core/constants.dart';
 import '../../services/export_service.dart';
 import '../../providers/payment_provider.dart';
+import '../../providers/customer_provider.dart';
 import '../../repository/customer_repository.dart';
-import '../../repository/payment_repository.dart';
 import '../../models/customer.dart';
-import '../../models/payment.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
