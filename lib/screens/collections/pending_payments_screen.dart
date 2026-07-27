@@ -108,12 +108,15 @@ class PendingPaymentsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 8),
                             ElevatedButton(
-                              onPressed: () {
-                                Navigator.pushNamed(
+                              onPressed: () async {
+                                final result = await Navigator.pushNamed(
                                   context,
                                   AppRoutes.addCollection,
                                   arguments: customer.id,
                                 );
+                                if (result == true) {
+                                  ref.invalidate(dashboardStatsProvider);
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),

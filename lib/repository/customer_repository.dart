@@ -7,15 +7,18 @@ class CustomerRepository {
 
   Future<List<Customer>> getCustomers({String? search, String? statusFilter, String? locationFilter}) async {
     Query query = _collection;
-    if (statusFilter != null && statusFilter.isNotEmpty && statusFilter.toLowerCase() != 'all') {
-      query = query.where('status', isEqualTo: statusFilter.toLowerCase());
-    }
+    // We will do status filtering client-side to handle any case inconsistencies
     if (locationFilter != null && locationFilter.isNotEmpty && locationFilter.toLowerCase() != 'all') {
       query = query.where('location', isEqualTo: locationFilter);
     }
     
     final snapshot = await query.get();
     var customers = snapshot.docs.map((doc) => Customer.fromMap(doc.data() as Map<String, dynamic>, id: doc.id)).toList();
+    
+    if (statusFilter != null && statusFilter.isNotEmpty && statusFilter.toLowerCase() != 'all') {
+      final s = statusFilter.toLowerCase();
+      customers = customers.where((c) => c.status.toLowerCase() == s).toList();
+    }
     
     if (search != null && search.trim().isNotEmpty) {
       final s = search.trim().toLowerCase();

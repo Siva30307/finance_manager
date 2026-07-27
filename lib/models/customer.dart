@@ -10,6 +10,11 @@ class Customer {
   /// Unique database identifier; `null` before the first insert.
   final String? id;
 
+  /// Returns a shortened 6-character version of the ID (e.g. #A1B2C3).
+  String get shortId => id != null && id!.length >= 6 
+      ? '#${id!.substring(0, 6).toUpperCase()}' 
+      : '#CUST';
+
   /// Full name of the customer.
   final String name;
 
