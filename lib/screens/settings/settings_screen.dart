@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/backup_service.dart';
@@ -170,7 +171,21 @@ class SettingsScreen extends ConsumerWidget {
               );
 
               if (confirm == true) {
+                // Wipe Firestore collections
+                final firestore = FirebaseFirestore.instance;
+                final collections = ['customers', 'payments', 'routes'];
+                for (final coll in collections) {
+                  final snapshot = await firestore.collection(coll).get();
+                  final batch = firestore.batch();
+                  for (final doc in snapshot.docs) {
+                    batch.delete(doc.reference);
+                  }
+                  await batch.commit();
+                }
+                
+                // Clear local database just in case
                 await DatabaseHelper.instance.clearAllData();
+                
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('All data wiped successfully. Please restart the app.')),

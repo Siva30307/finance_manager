@@ -74,7 +74,7 @@ class CustomerDetailScreen extends ConsumerWidget {
               SliverAppBar(
                 pinned: true,
                 title: Text(
-                  customer.name,
+                  '${customer.name} (${customer.shortId})',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 actions: [
@@ -308,6 +308,16 @@ class CustomerDetailScreen extends ConsumerWidget {
                   ],
                 ],
               ),
+              if (customer.location != null && customer.location!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.map, size: 16, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text('Route: ${customer.location}', style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ],
               const Divider(height: 24),
               // Stats grid
               GridView.count(
