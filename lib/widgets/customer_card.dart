@@ -76,14 +76,6 @@ class CustomerCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              customer.shortId,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 2),
