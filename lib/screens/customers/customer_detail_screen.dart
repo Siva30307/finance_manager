@@ -74,7 +74,7 @@ class CustomerDetailScreen extends ConsumerWidget {
               SliverAppBar(
                 pinned: true,
                 title: Text(
-                  '${customer.name} (${customer.shortId})',
+                  customer.name,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 actions: [

@@ -98,15 +98,11 @@ class Customer {
   // ---------------------------------------------------------------------------
 
   /// Number of full weeks already paid.
-  int get completedWeeks => paidWeeks.length;
+  int get completedWeeks => weeklyAmount > 0 ? (paidAmount / weeklyAmount).floor() : 0;
 
-  /// The next payment due date based on the earliest unpaid week.
+  /// The next payment due date based on completed weeks.
   DateTime get nextDueDate {
-    int firstUnpaid = 1;
-    while (paidWeeks.contains(firstUnpaid) && firstUnpaid <= totalWeeks) {
-      firstUnpaid++;
-    }
-    return startDate.add(Duration(days: 7 * (firstUnpaid - 1)));
+    return startDate.add(Duration(days: 7 * completedWeeks));
   }
 
   /// Whether the customer's next payment is overdue.
